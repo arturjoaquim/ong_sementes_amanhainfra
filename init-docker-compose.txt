@@ -1,0 +1,3 @@
+docker compose --profile db up --build --attach-dependencies
+
+docker compose logs -f application

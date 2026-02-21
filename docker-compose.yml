@@ -1,0 +1,92 @@
+services:
+  backend:
+    build:
+      context: https://github.com/arturjoaquim/ong_sementes_amanhadm.git
+      dockerfile: Dockerfile
+    container_name: "erp_back"
+    restart: "unless-stopped"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ong_network
+    expose:
+      - "8080"
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-ong_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    profiles:
+      - app
+    develop:
+      watch:
+        - action: rebuild
+          path: ./erp/src
+        - action: rebuild
+          path: ./erp/pom.xml
+
+  frontend:
+    build:
+      context: https://github.com/arturjoaquim/ong_sementes_amanhavw.git
+      dockerfile: Dockerfile
+    container_name: "erp_front"
+    restart: "unless-stopped"
+    depends_on:
+      - backend
+    networks:
+      - ong_network
+    ports:
+      - "80:80"  # porta pública
+    profiles:
+      - app
+
+  postgres:
+    image: postgres:15
+    container_name: "postgresql"
+    restart: "always"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ong_db}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - ong_network
+    ports:
+      - "127.0.0.1:5432:5432"
+    profiles:
+      - db
+
+
+  backup:
+    build: ./backup
+    container_name: "pg_backup"
+    restart: "always"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GPG_PASS: ${GPG_PASS}
+    depends_on:
+      - postgres
+    volumes:
+      - pg_backups:/backups
+    networks:
+      - ong_network
+    profiles:
+      - backup
+
+volumes:
+  pg_data:
+
+networks:
+  ong_network:
+    driver: "bridge"
