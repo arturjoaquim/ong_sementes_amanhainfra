@@ -36,21 +36,21 @@ O sistema segue uma arquitetura monolítica modular, separada em camadas bem def
 
 ```mermaid
 graph TD
-    Client[Client (Browser)] <-->|HTTPS/JSON| LB[Load Balancer / Nginx]
-    LB --> App[Spring Boot Application]
+    Client["Client (Browser)"] <-->|HTTPS/JSON| LB["Load Balancer / Nginx"]
+    LB --> App["Spring Boot Application"]
     
-    subgraph App [Spring Boot Application]
-        Security[Security Filter]
-        Controllers[Controllers]
-        Services[Services]
-        Repositories[Repositories]
+    subgraph App ["Spring Boot Application"]
+        Security["Security Filter"]
+        Controllers["Controllers"]
+        Services["Services"]
+        Repositories["Repositories"]
         
         Security --> Controllers
         Controllers --> Services
         Services --> Repositories
     end
     
-    Repositories --> DB[(PostgreSQL Database)]
+    Repositories --> DB[("PostgreSQL Database")]
 ```
 
 *   **Front-end:** SPA (Single Page Application) em Angular.
