@@ -35,17 +35,22 @@ O **ERP Sementes do Amanhã** é uma plataforma de gestão integrada desenvolvid
 O sistema segue uma arquitetura monolítica modular, separada em camadas bem definidas, comunicando-se via REST.
 
 ```mermaid
-[Client (Browser)]  <-- HTTPS/JSON -->  [Load Balancer / Nginx]
-                                              |
-                                              v
-                                     [Spring Boot Application]
-                                     |   (Security Filter)   |
-                                     |   (Controllers)       |
-                                     |   (Services)          |
-                                     |   (Repositories)      |
-                                              |
-                                              v
-                                     [PostgreSQL Database]
+graph TD
+    Client[Client (Browser)] <-->|HTTPS/JSON| LB[Load Balancer / Nginx]
+    LB --> App[Spring Boot Application]
+    
+    subgraph App [Spring Boot Application]
+        Security[Security Filter]
+        Controllers[Controllers]
+        Services[Services]
+        Repositories[Repositories]
+        
+        Security --> Controllers
+        Controllers --> Services
+        Services --> Repositories
+    end
+    
+    Repositories --> DB[(PostgreSQL Database)]
 ```
 
 *   **Front-end:** SPA (Single Page Application) em Angular.
