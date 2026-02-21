@@ -137,15 +137,36 @@ A API segue o padrão REST nível 2.
 ### ✅ Pré-requisitos
 *   Docker instalado na máquina.
 
-### ✅ Setup e Execução
+### ✅ Configuração de Ambiente (.env)
 
-Para subir todo o ambiente (Banco de Dados e Aplicação Backend/Frontend) com build automático:
+Antes de iniciar, crie um arquivo `.env` na raiz do projeto com as seguintes variáveis para configurar o banco de dados:
 
-```bash
-docker compose --profile db --profile app up --build --attach-dependencies
+```env
+POSTGRES_DB=ongdb
+POSTGRES_USER=onguser
+POSTGRES_PASSWORD=minhaSenhaPostgres
+BACKUP_KEEP_DAYS=14
+GPG_PASS=meuGPGPassword
 ```
 
-Acesse em: `http://localhost:4200`
+### ✅ Setup e Execução
+
+1.  **Subir a Aplicação:**
+    Para subir todo o ambiente (Banco de Dados e Aplicação Backend/Frontend) com build automático:
+    ```bash
+    docker compose --profile db --profile app up --build --attach-dependencies
+    ```
+
+2.  **Inicializar o Banco de Dados:**
+    Após o banco de dados subir pela primeira vez, é **importante** executar os scripts SQL localizados na pasta `db/` para criar as tabelas e popular os dados iniciais (domínios, usuário admin).
+    *   **Importante:** Utilize as credenciais definidas no arquivo `.env` (usuário `POSTGRES_USER` e senha `POSTGRES_PASSWORD`) para se conectar ao banco de dados e executar os scripts.
+    *   Execute os scripts na ordem numérica (ex: `1 - ...`, `2 - ...`).
+
+3.  **Acesso:**
+    *   Aplicação: `http://localhost`
+    *   **Login Padrão:**
+        *   Usuário: `admin`
+        *   Senha: `admin`
 
 ---
 
