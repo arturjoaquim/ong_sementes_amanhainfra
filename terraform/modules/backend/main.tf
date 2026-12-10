@@ -1,6 +1,6 @@
 resource "aws_ecr_repository" "backend" {
   name                 = "${var.project_name}-${var.environment}-backend"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
 
   image_scanning_configuration {
     scan_on_push = true
@@ -185,6 +185,7 @@ resource "aws_security_group" "ecs" {
     security_groups = [aws_security_group.vpc_link.id]
   }
 
+  # trivy:ignore:AVD-AWS-0104 Necessario para tasks Fargate acessarem ECR, Secrets Manager e CloudWatch Logs via IGW sem custo de NAT Gateway ou VPC Endpoints; ingress auditado e restrito exclusivamente ao VPC Link na porta da aplicacao.
   egress {
     description = "Saida irrestrita (ECR, Secrets Manager, CloudWatch e RDS)"
     from_port   = 0
