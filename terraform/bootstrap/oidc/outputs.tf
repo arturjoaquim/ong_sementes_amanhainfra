@@ -12,3 +12,13 @@ output "tfstate_bucket_name" {
   description = "Nome do bucket S3 criado para o backend remoto do Terraform"
   value       = aws_s3_bucket.tfstate.id
 }
+
+output "github_actions_backend_deploy_role_arn" {
+  description = "ARN da IAM Role OIDC de deploy do backend (ECR + ECS) para o secret AWS_DEPLOY_ROLE_ARN em ong_sementes_amanhadm"
+  value       = aws_iam_role.github_actions_backend_deploy.arn
+}
+
+output "github_actions_frontend_deploy_role_arn" {
+  description = "ARN da IAM Role OIDC de deploy do frontend (S3 + CloudFront) para o secret AWS_DEPLOY_ROLE_ARN em ong_sementes_amanhavw"
+  value       = aws_iam_role.github_actions_frontend_deploy.arn
+}
