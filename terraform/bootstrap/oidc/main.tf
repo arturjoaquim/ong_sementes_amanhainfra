@@ -296,6 +296,17 @@ resource "aws_iam_policy" "terraform_deploy" {
             ]
           }
         }
+      },
+      {
+        Sid    = "DenySelfAndBootstrapIAMEscalation"
+        Effect = "Deny"
+        Action = ["iam:*"]
+        Resource = [
+          aws_iam_role.github_actions_terraform.arn,
+          aws_iam_role.github_actions_terraform_plan.arn,
+          aws_iam_policy.workload_boundary.arn,
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-github-actions-*"
+        ]
       }
     ]
   })
@@ -351,18 +362,29 @@ resource "aws_iam_policy" "terraform_plan_state_lock" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "TerraformStateReadAndLock"
+        Sid      = "TerraformStateListBucket"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = [aws_s3_bucket.tfstate.arn]
+      },
+      {
+        Sid    = "TerraformStateReadOnly"
+        Effect = "Allow"
+        Action = ["s3:GetObject"]
+        Resource = [
+          "${aws_s3_bucket.tfstate.arn}/prod/terraform.tfstate",
+          "${aws_s3_bucket.tfstate.arn}/*.tflock"
+        ]
+      },
+      {
+        Sid    = "TerraformStateLockfileOnly"
         Effect = "Allow"
         Action = [
-          "s3:ListBucket",
-          "s3:GetObject",
           "s3:PutObject",
           "s3:DeleteObject"
         ]
         Resource = [
-          aws_s3_bucket.tfstate.arn,
-          "${aws_s3_bucket.tfstate.arn}/*.tflock",
-          "${aws_s3_bucket.tfstate.arn}/prod/terraform.tfstate"
+          "${aws_s3_bucket.tfstate.arn}/*.tflock"
         ]
       }
     ]
