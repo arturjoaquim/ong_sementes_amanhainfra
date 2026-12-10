@@ -3,17 +3,8 @@ name: Terraform & IaC Security
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "terraform/**"
-      - "backup/**"
-      - "docker-compose.yml"
-      - ".github/workflows/terraform-security.yml"
   push:
     branches: [main]
-    paths:
-      - "terraform/**"
-      - "backup/**"
-      - "docker-compose.yml"
 
 permissions:
   contents: read

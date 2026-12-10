@@ -3,10 +3,6 @@ name: Terraform Plan & Apply (AWS OIDC)
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "terraform/environments/prod/**"
-      - "terraform/modules/**"
-      - ".github/workflows/terraform-deploy.yml"
   push:
     branches: [main]
     paths:
