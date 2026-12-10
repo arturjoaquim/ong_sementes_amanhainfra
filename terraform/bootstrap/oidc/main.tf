@@ -71,6 +71,13 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 # -------------------------------------------------------------------------
+# 2.5. SERVICE-LINKED ROLE DO ECS (NECESSARIA EM CONTAS NOVAS)
+# -------------------------------------------------------------------------
+resource "aws_iam_service_linked_role" "ecs" {
+  aws_service_name = "ecs.amazonaws.com"
+}
+
+# -------------------------------------------------------------------------
 # 3. PERMISSIONS BOUNDARY PARA ROLES CRIADAS PELO TERRAFORM
 # Impede escalonamento de privilegio em roles da aplicacao
 # -------------------------------------------------------------------------
@@ -183,6 +190,7 @@ resource "aws_iam_policy" "terraform_deploy" {
           "secretsmanager:DeleteSecret",
           "secretsmanager:DescribeSecret",
           "secretsmanager:GetResourcePolicy",
+          "secretsmanager:GetSecretValue",
           "secretsmanager:PutSecretValue",
           "secretsmanager:UpdateSecret",
           "secretsmanager:TagResource",
@@ -402,6 +410,12 @@ resource "aws_iam_policy" "terraform_plan_state_lock" {
         Resource = [
           "${aws_s3_bucket.tfstate.arn}/*.tflock"
         ]
+      },
+      {
+        Sid      = "TerraformPlanReadProjectSecretVersion"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:${var.project_name}-*"
       }
     ]
   })
