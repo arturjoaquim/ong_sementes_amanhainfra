@@ -58,3 +58,9 @@ variable "schedule_timezone" {
   default     = "America/Sao_Paulo"
   description = "Fuso horário do agendador"
 }
+
+variable "permissions_boundary_arn" {
+  type        = string
+  default     = null
+  description = "ARN da Permissions Boundary exigida pela policy IAM de deploy"
+}

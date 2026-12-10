@@ -298,6 +298,22 @@ resource "aws_iam_policy" "terraform_deploy" {
         }
       },
       {
+        Sid      = "IAMCreateServiceLinkedRoles"
+        Effect   = "Allow"
+        Action   = ["iam:CreateServiceLinkedRole"]
+        Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/*"
+        Condition = {
+          StringEquals = {
+            "iam:AWSServiceName" = [
+              "rds.amazonaws.com",
+              "ops.apigateway.amazonaws.com",
+              "ecs.amazonaws.com",
+              "ecs.application-autoscaling.amazonaws.com"
+            ]
+          }
+        }
+      },
+      {
         Sid    = "DenySelfAndBootstrapIAMEscalation"
         Effect = "Deny"
         Action = ["iam:*"]

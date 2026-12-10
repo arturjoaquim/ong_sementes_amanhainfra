@@ -94,8 +94,9 @@ resource "aws_db_instance" "postgres" {
 # AUTOMAÇÃO DE DESLIGAMENTO NOTURNO / FINS DE SEMANA (EVENTBRIDGE SCHEDULER)
 # -------------------------------------------------------------------------
 resource "aws_iam_role" "rds_scheduler" {
-  count = var.enable_schedule ? 1 : 0
-  name  = "${var.project_name}-${var.environment}-rds-scheduler-role"
+  count                = var.enable_schedule ? 1 : 0
+  name                 = "${var.project_name}-${var.environment}-rds-scheduler-role"
+  permissions_boundary = var.permissions_boundary_arn
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
