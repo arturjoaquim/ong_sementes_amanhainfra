@@ -1,0 +1,5 @@
+aws_region   = "us-east-1"
+environment  = "prod"
+project_name = "ong-sementes"
+db_name      = "ong_db"
+db_username  = "ong_admin"
