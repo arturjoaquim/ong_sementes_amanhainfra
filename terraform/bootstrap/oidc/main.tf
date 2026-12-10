@@ -410,6 +410,12 @@ resource "aws_iam_policy" "terraform_plan_state_lock" {
         Resource = [
           "${aws_s3_bucket.tfstate.arn}/*.tflock"
         ]
+      },
+      {
+        Sid      = "TerraformPlanReadProjectSecretVersion"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:${var.project_name}-*"
       }
     ]
   })
