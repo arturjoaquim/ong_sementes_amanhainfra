@@ -37,10 +37,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials via OIDC
+      - name: Configure AWS credentials via OIDC (Read-Only Plan Role)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_TERRAFORM_PLAN_ROLE_ARN || secrets.AWS_TERRAFORM_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Setup Terraform
@@ -59,19 +59,24 @@ jobs:
       - name: Terraform Plan
         id: plan
         working-directory: ${{ env.TF_WORKING_DIR }}
-        run: terraform plan -no-color -out=tfplan
-        continue-on-error: true
+        run: |
+          set -o pipefail
+          terraform plan -no-color -out=tfplan | tee plan.txt
 
       - name: Post Plan summary
+        if: always()
+        working-directory: ${{ env.TF_WORKING_DIR }}
         run: |
-          echo "### Terraform Plan (\`${{ env.TF_WORKING_DIR }}\`)" >> $GITHUB_STEP_SUMMARY
-          echo '```hcl' >> $GITHUB_STEP_SUMMARY
-          echo "${{ steps.plan.outputs.stdout }}" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-
-      - name: Fail if Plan failed
-        if: steps.plan.outcome == 'failure'
-        run: exit 1
+          {
+            echo "### Terraform Plan (\`${TF_WORKING_DIR}\`)"
+            echo '```hcl'
+            if [ -f plan.txt ]; then
+              cat plan.txt
+            else
+              echo "Plan output not generated."
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   terraform-apply:
     name: Terraform Apply (Prod)
@@ -83,7 +88,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials via OIDC
+      - name: Configure AWS credentials via OIDC (Prod Deploy Role)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_TERRAFORM_ROLE_ARN }}

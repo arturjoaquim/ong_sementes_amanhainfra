@@ -24,6 +24,8 @@ provider "aws" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
 # -------------------------------------------------------------------------
 # 1. BUCKET S3 SEGURO PARA TERRAFORM REMOTE STATE (COM LOCK NATIVO S3)
 # -------------------------------------------------------------------------
@@ -68,9 +70,41 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 # -------------------------------------------------------------------------
-# 3. IAM ROLE RESTRITA A ESTE REPOSITORIO GITHUB
+# 3. PERMISSIONS BOUNDARY PARA ROLES CRIADAS PELO TERRAFORM
+# Impede escalonamento de privilegio em roles da aplicacao
 # -------------------------------------------------------------------------
-data "aws_iam_policy_document" "github_assume_role" {
+resource "aws_iam_policy" "workload_boundary" {
+  name        = "${var.project_name}-workload-permissions-boundary"
+  description = "Permissions boundary para roles de workload criadas pelo Terraform"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowWorkloadRuntimeServices"
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken",
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchGetImage",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "secretsmanager:GetSecretValue",
+          "rds:StartDBInstance",
+          "rds:StopDBInstance",
+          "rds:DescribeDBInstances"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+# -------------------------------------------------------------------------
+# 4. IAM ROLE DE DEPLOY (ESCRITA) - RESTRITA AO ENVIRONMENT PROD
+# -------------------------------------------------------------------------
+data "aws_iam_policy_document" "github_assume_role_deploy" {
   statement {
     effect  = "Allow"
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -87,25 +121,21 @@ data "aws_iam_policy_document" "github_assume_role" {
     }
 
     condition {
-      test     = "StringLike"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_repository}:ref:refs/heads/main",
-        "repo:${var.github_repository}:pull_request"
-      ]
+      values   = ["repo:${var.github_repository}:environment:prod"]
     }
   }
 }
 
 resource "aws_iam_role" "github_actions_terraform" {
   name               = "${var.project_name}-github-actions-terraform-role"
-  assume_role_policy = data.aws_iam_policy_document.github_assume_role.json
+  assume_role_policy = data.aws_iam_policy_document.github_assume_role_deploy.json
 }
 
-# Politica com escopo aos servicos utilizados pelo Terraform deste projeto
 resource "aws_iam_policy" "terraform_deploy" {
   name        = "${var.project_name}-github-actions-terraform-policy"
-  description = "Permissoes para o GitHub Actions gerenciar a infraestrutura Terraform da ONG"
+  description = "Permissoes com menor privilegio para deploy Terraform no ambiente prod"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -125,19 +155,76 @@ resource "aws_iam_policy" "terraform_deploy" {
         ]
       },
       {
-        Sid    = "ProjectInfrastructureServices"
+        Sid    = "ProjectS3Buckets"
         Effect = "Allow"
         Action = [
-          "ec2:*",
+          "s3:CreateBucket",
+          "s3:DeleteBucket",
+          "s3:Get*",
+          "s3:List*",
+          "s3:PutBucketPolicy",
+          "s3:DeleteBucketPolicy",
+          "s3:PutBucketPublicAccessBlock",
+          "s3:PutEncryptionConfiguration",
+          "s3:PutBucketVersioning",
+          "s3:PutBucketTagging"
+        ]
+        Resource = [
+          "arn:aws:s3:::${var.project_name}-*",
+          "arn:aws:s3:::${var.project_name}-*/*"
+        ]
+      },
+      {
+        Sid    = "ProjectSecretsManager"
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:CreateSecret",
+          "secretsmanager:DeleteSecret",
+          "secretsmanager:DescribeSecret",
+          "secretsmanager:GetResourcePolicy",
+          "secretsmanager:PutSecretValue",
+          "secretsmanager:UpdateSecret",
+          "secretsmanager:TagResource",
+          "secretsmanager:UntagResource"
+        ]
+        Resource = "arn:aws:secretsmanager:${var.aws_region}:${data.aws_caller_identity.current.account_id}:secret:${var.project_name}-*"
+      },
+      {
+        Sid    = "ProjectNetworkingAndCompute"
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateVpc",
+          "ec2:DeleteVpc",
+          "ec2:ModifyVpcAttribute",
+          "ec2:CreateSubnet",
+          "ec2:DeleteSubnet",
+          "ec2:ModifySubnetAttribute",
+          "ec2:CreateInternetGateway",
+          "ec2:DeleteInternetGateway",
+          "ec2:AttachInternetGateway",
+          "ec2:DetachInternetGateway",
+          "ec2:CreateRouteTable",
+          "ec2:DeleteRouteTable",
+          "ec2:CreateRoute",
+          "ec2:DeleteRoute",
+          "ec2:AssociateRouteTable",
+          "ec2:DisassociateRouteTable",
+          "ec2:CreateSecurityGroup",
+          "ec2:DeleteSecurityGroup",
+          "ec2:AuthorizeSecurityGroupIngress",
+          "ec2:RevokeSecurityGroupIngress",
+          "ec2:AuthorizeSecurityGroupEgress",
+          "ec2:RevokeSecurityGroupEgress",
+          "ec2:CreateTags",
+          "ec2:DeleteTags",
+          "ec2:Describe*",
           "ecs:*",
           "ecr:*",
           "rds:*",
-          "s3:*",
           "cloudfront:*",
           "apigateway:*",
           "servicediscovery:*",
           "route53:*",
-          "secretsmanager:*",
           "logs:*",
           "application-autoscaling:*",
           "scheduler:*"
@@ -145,21 +232,27 @@ resource "aws_iam_policy" "terraform_deploy" {
         Resource = "*"
       },
       {
-        Sid    = "ProjectIAMManagement"
+        Sid      = "IAMCreateRoleWithBoundary"
+        Effect   = "Allow"
+        Action   = ["iam:CreateRole"]
+        Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.project_name}-*"
+        Condition = {
+          StringEquals = {
+            "iam:PermissionsBoundary" = aws_iam_policy.workload_boundary.arn
+          }
+        }
+      },
+      {
+        Sid    = "IAMManageProjectRolesAndPolicies"
         Effect = "Allow"
         Action = [
-          "iam:CreateRole",
           "iam:DeleteRole",
           "iam:GetRole",
-          "iam:PassRole",
           "iam:TagRole",
           "iam:UntagRole",
-          "iam:UpdateAssumeRolePolicy",
           "iam:ListRolePolicies",
           "iam:ListAttachedRolePolicies",
           "iam:ListInstanceProfilesForRole",
-          "iam:AttachRolePolicy",
-          "iam:DetachRolePolicy",
           "iam:CreatePolicy",
           "iam:DeletePolicy",
           "iam:GetPolicy",
@@ -168,9 +261,40 @@ resource "aws_iam_policy" "terraform_deploy" {
           "iam:TagPolicy"
         ]
         Resource = [
-          "arn:aws:iam::*:role/${var.project_name}-*",
-          "arn:aws:iam::*:policy/${var.project_name}-*"
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.project_name}-*",
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-*"
         ]
+      },
+      {
+        Sid    = "IAMAttachAllowedPoliciesOnly"
+        Effect = "Allow"
+        Action = [
+          "iam:AttachRolePolicy",
+          "iam:DetachRolePolicy"
+        ]
+        Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.project_name}-*"
+        Condition = {
+          ArnLike = {
+            "iam:PolicyARN" = [
+              "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+              "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-*"
+            ]
+          }
+        }
+      },
+      {
+        Sid      = "IAMPassRoleToApprovedServices"
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.project_name}-*"
+        Condition = {
+          StringEquals = {
+            "iam:PassedToService" = [
+              "ecs-tasks.amazonaws.com",
+              "scheduler.amazonaws.com"
+            ]
+          }
+        }
       }
     ]
   })
@@ -179,4 +303,72 @@ resource "aws_iam_policy" "terraform_deploy" {
 resource "aws_iam_role_policy_attachment" "terraform_deploy" {
   role       = aws_iam_role.github_actions_terraform.name
   policy_arn = aws_iam_policy.terraform_deploy.arn
+}
+
+# -------------------------------------------------------------------------
+# 5. IAM ROLE READ-ONLY PARA PULL REQUESTS (TERRAFORM PLAN)
+# -------------------------------------------------------------------------
+data "aws_iam_policy_document" "github_assume_role_plan" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repository}:pull_request"]
+    }
+  }
+}
+
+resource "aws_iam_role" "github_actions_terraform_plan" {
+  name               = "${var.project_name}-github-actions-terraform-plan-role"
+  assume_role_policy = data.aws_iam_policy_document.github_assume_role_plan.json
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_readonly" {
+  role       = aws_iam_role.github_actions_terraform_plan.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+resource "aws_iam_policy" "terraform_plan_state_lock" {
+  name        = "${var.project_name}-github-actions-terraform-plan-lock-policy"
+  description = "Permite leitura e lockfile no bucket S3 de tfstate durante terraform plan"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "TerraformStateReadAndLock"
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket",
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+        Resource = [
+          aws_s3_bucket.tfstate.arn,
+          "${aws_s3_bucket.tfstate.arn}/*.tflock",
+          "${aws_s3_bucket.tfstate.arn}/prod/terraform.tfstate"
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "terraform_plan_state_lock" {
+  role       = aws_iam_role.github_actions_terraform_plan.name
+  policy_arn = aws_iam_policy.terraform_plan_state_lock.arn
 }

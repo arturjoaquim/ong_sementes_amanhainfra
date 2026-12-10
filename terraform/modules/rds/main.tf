@@ -58,14 +58,14 @@ resource "aws_security_group" "db" {
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier             = "${var.project_name}-${var.environment}-db"
-  engine                 = "postgres"
-  engine_version         = "15"
-  instance_class         = var.instance_class
-  allocated_storage      = var.allocated_storage
-  max_allocated_storage  = 50
-  storage_type           = "gp3"
-  storage_encrypted      = true
+  identifier            = "${var.project_name}-${var.environment}-db"
+  engine                = "postgres"
+  engine_version        = "15"
+  instance_class        = var.instance_class
+  allocated_storage     = var.allocated_storage
+  max_allocated_storage = 50
+  storage_type          = "gp3"
+  storage_encrypted     = true
 
   db_name  = var.db_name
   username = var.db_username
