@@ -38,7 +38,8 @@ resource "aws_cloudwatch_log_group" "ecs" {
 
 # IAM Role para execução da Task (Permite puxar imagem do ECR, gravar logs e buscar secrets)
 resource "aws_iam_role" "ecs_execution_role" {
-  name = "${var.project_name}-${var.environment}-ecs-execution-role"
+  name                 = "${var.project_name}-${var.environment}-ecs-execution-role"
+  permissions_boundary = var.permissions_boundary_arn
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -83,7 +84,8 @@ resource "aws_iam_role_policy_attachment" "secrets_policy_attachment" {
 
 # IAM Role para o contêiner em si
 resource "aws_iam_role" "ecs_task_role" {
-  name = "${var.project_name}-${var.environment}-ecs-task-role"
+  name                 = "${var.project_name}-${var.environment}-ecs-task-role"
+  permissions_boundary = var.permissions_boundary_arn
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

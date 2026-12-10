@@ -38,6 +38,12 @@ provider "aws" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
+locals {
+  workload_permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-workload-permissions-boundary"
+}
+
 # 1. Módulo de Rede Otimizado (Sem NAT Gateway: Economia de ~$33/mês)
 module "network" {
   source = "../../modules/network"
@@ -54,14 +60,15 @@ module "network" {
 module "rds" {
   source = "../../modules/rds"
 
-  environment           = var.environment
-  project_name          = var.project_name
-  vpc_id                = module.network.vpc_id
-  database_subnet_ids   = module.network.database_subnet_ids
-  app_security_group_id = module.backend.ecs_security_group_id
-  db_name               = var.db_name
-  db_username           = var.db_username
-  enable_schedule       = true
+  environment              = var.environment
+  project_name             = var.project_name
+  vpc_id                   = module.network.vpc_id
+  database_subnet_ids      = module.network.database_subnet_ids
+  app_security_group_id    = module.backend.ecs_security_group_id
+  db_name                  = var.db_name
+  db_username              = var.db_username
+  enable_schedule          = true
+  permissions_boundary_arn = local.workload_permissions_boundary_arn
 }
 
 # 3. Módulo Backend Serverless (ECR, ECS Fargate, API Gateway HTTP com VPC Link e Cloud Map)
@@ -69,15 +76,16 @@ module "rds" {
 module "backend" {
   source = "../../modules/backend"
 
-  environment     = var.environment
-  project_name    = var.project_name
-  vpc_id          = module.network.vpc_id
-  app_subnet_ids  = module.network.public_subnet_ids
-  db_host         = module.rds.db_address
-  db_name         = var.db_name
-  db_username     = var.db_username
-  db_secret_arn   = module.rds.secret_arn
-  enable_schedule = true
+  environment              = var.environment
+  project_name             = var.project_name
+  vpc_id                   = module.network.vpc_id
+  app_subnet_ids           = module.network.public_subnet_ids
+  db_host                  = module.rds.db_address
+  db_name                  = var.db_name
+  db_username              = var.db_username
+  db_secret_arn            = module.rds.secret_arn
+  enable_schedule          = true
+  permissions_boundary_arn = local.workload_permissions_boundary_arn
 }
 
 # 4. Módulo Frontend Angular & Roteamento Unificado (CloudFront CDN + S3 + Rota /api/*)
