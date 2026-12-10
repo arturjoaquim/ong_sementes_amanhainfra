@@ -1,0 +1,81 @@
+variable "environment" {
+  type        = string
+  description = "Ambiente"
+}
+
+variable "project_name" {
+  type        = string
+  description = "Nome do projeto"
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "VPC ID"
+}
+
+variable "app_subnet_ids" {
+  type        = list(string)
+  description = "Subnets onde rodam as tarefas ECS Fargate e o VPC Link"
+}
+
+variable "container_port" {
+  type        = number
+  default     = 8080
+  description = "Porta do container Spring Boot"
+}
+
+variable "image_tag" {
+  type        = string
+  default     = "1.0.0"
+  description = "Tag específica da imagem Docker no ECR (evite usar latest em produção)"
+}
+
+variable "cpu" {
+  type        = number
+  default     = 256
+  description = "Unidades de CPU para Fargate (256 = 0.25 vCPU)"
+}
+
+variable "memory" {
+  type        = number
+  default     = 512
+  description = "Memória em MB para Fargate (512 MB)"
+}
+
+variable "desired_count" {
+  type        = number
+  default     = 1
+  description = "Quantidade de réplicas ativas"
+}
+
+variable "db_host" {
+  type        = string
+  description = "Host do banco de dados RDS"
+}
+
+variable "db_name" {
+  type        = string
+  description = "Nome do banco de dados"
+}
+
+variable "db_username" {
+  type        = string
+  description = "Usuário do banco de dados"
+}
+
+variable "db_secret_arn" {
+  type        = string
+  description = "ARN do Secrets Manager contendo a senha e credenciais do banco"
+}
+
+variable "enable_schedule" {
+  type        = bool
+  default     = true
+  description = "Habilitar desligamento noturno das tarefas para economizar custos"
+}
+
+variable "schedule_timezone" {
+  type        = string
+  default     = "America/Sao_Paulo"
+  description = "Fuso horário do agendador"
+}

@@ -28,34 +28,70 @@ O **ERP Sementes do Amanhã** é uma plataforma de gestão integrada desenvolvid
 
 ---
 
-## 2. Arquitetura
+## 2. Arquitetura e System Design na AWS
 
-### ✅ Diagrama de Arquitetura (Conceitual)
+### ✅ Diagrama de Arquitetura em Nuvem (AWS System Design)
 
-O sistema segue uma arquitetura monolítica modular, separada em camadas bem definidas, comunicando-se via REST.
+A infraestrutura foi desenhada para a AWS visando alta disponibilidade, segurança em camadas (VPC multi-tier) e otimização de custos para o contexto da ONG:
 
 ```mermaid
-graph TD
-    Client["Client (Browser)"] <-->|HTTPS/JSON| LB["Load Balancer / Nginx"]
-    LB --> App["Spring Boot Application"]
-    
-    subgraph App ["Spring Boot Application"]
-        Security["Security Filter"]
-        Controllers["Controllers"]
-        Services["Services"]
-        Repositories["Repositories"]
-        
-        Security --> Controllers
-        Controllers --> Services
-        Services --> Repositories
+flowchart TD
+    Users(["Usuários / Navegadores"])
+
+    subgraph Edge ["AWS Edge Network (Ponto Único de Entrada - Zero Taxa Fixa)"]
+        CF["Amazon CloudFront (CDN + SSL)"]
+        S3["Amazon S3 Bucket (Frontend Angular SPA)"]
+        HttpApi["Amazon API Gateway HTTP (Serverless / Taxa Fixa = $0)"]
     end
-    
-    Repositories --> DB[("PostgreSQL Database")]
+
+    subgraph AWS_VPC ["AWS VPC Otimizada (Multi-AZ 10.0.0.0/16)"]
+        subgraph PublicSubnets ["Subnets Públicas (Sem NAT Gateway e Sem ALB)"]
+            VpcLink["API Gateway VPC Link"]
+            IGW["Internet Gateway"]
+            subgraph FargateTasks ["ECS Service (Fargate) com AWS Cloud Map"]
+                Task1["Spring Boot Task 1"]
+                Task2["Spring Boot Task 2 (Auto-scaling N réplicas)"]
+            end
+        end
+
+        subgraph PrivateDBSubnets ["Subnets Isoladas - Banco de Dados"]
+            RDS[("Amazon RDS PostgreSQL 15")]
+        end
+    end
+
+    subgraph AutomationSecurity ["Segurança, Automação & Observabilidade"]
+        SM["AWS Secrets Manager (Credenciais Seguras)"]
+        Scheduler["Amazon EventBridge Scheduler (Start/Stop RDS 100% Grátis)"]
+        CW["Amazon CloudWatch Logs"]
+        ECR["Amazon ECR (Docker Registry)"]
+        AutoSchedule["Application Auto Scaling (Fargate Desliga 22h / Liga 06:30h)"]
+    end
+
+    %% Fluxos de Conexão
+    Users -->|"Acesso Web (HTTPS)"| CF
+    CF -->|"/* (Rotas do App)"| S3
+    CF -->|"/api/* (Chamadas REST com Cookie/Sessão)"| HttpApi
+    HttpApi -->|"VPC Link Privado"| VpcLink
+    VpcLink -->|"Multivalue DNS (Cloud Map)"| Task1
+    VpcLink -->|"Multivalue DNS (Cloud Map)"| Task2
+    SM -.->|"Injeção segura de credenciais"| Task1
+    Task1 -->|"Conexão PostgreSQL :5432"| RDS
+    Task2 -->|"Conexão PostgreSQL :5432"| RDS
+    Scheduler -.->|"Stop 22:05 / Start 06:15"| RDS
+    AutoSchedule -.->|"Scale Down 22:00 / Scale Up 06:30"| Task1
+    Task1 -.->|"Egress direto via IGW (Assign Public IP)"| IGW
+    Task1 -.->|"Logs"| CW
+    ECR -.->|"Pull de Imagem"| Task1
 ```
 
-*   **Front-end:** SPA (Single Page Application) em Angular.
-*   **Back-end:** API RESTful stateless.
-*   **Autenticação:** Stateful via **Sessão e Cookies** (JSESSIONID).
+### ✅ Camadas da Infraestrutura
+1. **Frontend & Ponto de Entrada Único (Edge):** **Amazon CloudFront** unifica Frontend (Angular no S3) e Backend (API Gateway em `/api/*`). Isso elimina problemas de CORS, preserva cookies de autenticação (`JSESSIONID`) e **possui taxa fixa de $0/mês**.
+2. **Backend Serverless & Balanceamento de Carga:** **Amazon API Gateway HTTP** integrado com **AWS Cloud Map (Service Discovery)** e VPC Link. Permite escalar para **múltiplas réplicas ECS Fargate** balanceando o tráfego de forma nativa e automática, **sem precisar de Application Load Balancer (ALB)**.
+3. **Agendamento Noturno 100% Automatizado:**
+   * **ECS Fargate:** Escala para 0 réplicas às 22:00 e retorna para 1 réplica às 06:30 (Segunda a Sexta) via `Application Auto Scaling`.
+   * **RDS PostgreSQL:** Instância entra em estado *Stop* às 22:05 e é reiniciada às 06:15 via **Amazon EventBridge Scheduler** (custo zero de execução).
+4. **Banco de Dados (Isolado):** **Amazon RDS PostgreSQL** em subnets estritamente isoladas, aceitando conexões exclusivamente originadas do Security Group do ECS.
+5. **Segurança de Credenciais:** **AWS Secrets Manager** gera automaticamente senhas randômicas e injeta diretamente na memória da tarefa Fargate.
 
 ---
 
@@ -209,3 +245,51 @@ Esta seção lista pontos conhecidos que precisam de atenção ou refatoração 
 
 *   O projeto utiliza **Semantic Versioning (SemVer)**.
 *   **Commits:** Seguem o padrão *Conventional Commits* (ex: `feat: add workshop session`, `fix: student filter`).
+
+---
+
+## 13. 💡 Gestão de Custos e Benefícios para ONGs
+
+### 💰 Otimizações de Custo Aplicadas na Infraestrutura
+1. **Sem NAT Gateway:** As tarefas ECS Fargate utilizam saída direta pelo Internet Gateway via subnets públicas, com o **Security Group bloqueando 100% de conexões externas diretas** e permitindo tráfego somente através do Application Load Balancer. Isso elimina a taxa fixa de aproximadamente **$33/mês** do NAT Gateway da AWS.
+2. **Desligamento Fora do Expediente (Scheduled Scaling):** O ECS Service conta com agendamento via `Application Auto Scaling` para zerar o número de tarefas das **22:00 às 06:30** e durante os fins de semana, reduzindo o consumo de vCPU e memória do Fargate em mais de **60%**.
+3. **Secrets Manager Automatizado:** Credenciais de banco seguras e randômicas sem necessidade de intervenção humana ou risco de vazamento em código.
+
+### 🎁 Programa de Créditos AWS para ONGs (TechSoup)
+* A organização tem direito ao **[AWS Nonprofits Credit Program](https://aws.amazon.com/nonprofits/)** (acessível no Brasil através da **TechSoup Brasil**).
+* Este programa concede anualmente entre **US$ 1.000 e US$ 2.000 em créditos de nuvem AWS**, o que é suficiente para custear 100% desta infraestrutura por um ano inteiro ou mais.
+* **Passo a passo sugerido:**
+  1. Cadastrar a ONG na [TechSoup Brasil](https://www.techsoupbrasil.org.br/).
+  2. Solicitar o token de validação de organização sem fins lucrativos.
+  3. Resgatar os créditos no console AWS em *Billing and Cost Management -> Credits*.
+
+
+### Passo a Passo para Deploy na AWS
+
+1. **Configurar Credenciais da AWS:**
+   ```bash
+   aws configure
+   ```
+
+2. **Preparar Variáveis do Ambiente:**
+   ```bash
+   cd terraform/environments/prod
+   cp terraform.tfvars.example terraform.tfvars
+   # Edite o arquivo terraform.tfvars definindo db_password e variáveis desejadas
+   ```
+
+3. **Inicializar e Aplicar o Terraform:**
+   ```bash
+   terraform init
+   terraform plan
+   terraform apply
+   ```
+
+4. **Publicação dos Artefatos:**
+   * **Backend:** Fazer build da imagem Docker do Spring Boot, efetuar login no ECR retornado pelo output `ecr_repository_url`, taggear e dar `docker push`.
+   * **Frontend:** Gerar o build do Angular (`ng build --configuration production`) e sincronizar no bucket S3 retornado por `frontend_s3_bucket`:
+     ```bash
+     aws s3 sync ./dist/ s3://<frontend_s3_bucket>/ --delete
+     aws cloudfront create-invalidation --distribution-id <cloudfront_distribution_id> --paths "/*"
+     ```
+
