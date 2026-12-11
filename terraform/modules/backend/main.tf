@@ -288,21 +288,36 @@ resource "aws_ecs_task_definition" "backend" {
         }
       ]
       environment = [
-        { name = "DB_HOST", value = var.db_host },
-        { name = "POSTGRES_DB", value = var.db_name },
-        { name = "POSTGRES_USER", value = var.db_username },
-        { name = "FLYWAY_USER", value = var.db_username },
-        { name = "DB_APP_USER", value = "ong_app" },
         { name = "SPRING_PROFILES_ACTIVE", value = "prod" }
       ]
       secrets = [
+        {
+          name      = "DB_HOST"
+          valueFrom = "${var.db_secret_arn}:host::"
+        },
+        {
+          name      = "POSTGRES_DB"
+          valueFrom = "${var.db_secret_arn}:dbname::"
+        },
+        {
+          name      = "POSTGRES_USER"
+          valueFrom = "${var.db_secret_arn}:username::"
+        },
         {
           name      = "POSTGRES_PASSWORD"
           valueFrom = "${var.db_secret_arn}:password::"
         },
         {
+          name      = "FLYWAY_USER"
+          valueFrom = "${var.db_secret_arn}:username::"
+        },
+        {
           name      = "FLYWAY_PASSWORD"
           valueFrom = "${var.db_secret_arn}:password::"
+        },
+        {
+          name      = "DB_APP_USER"
+          valueFrom = "${var.db_app_secret_arn}:username::"
         },
         {
           name      = "DB_APP_PASSWORD"
