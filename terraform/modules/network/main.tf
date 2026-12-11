@@ -87,6 +87,7 @@ resource "aws_route_table_association" "database" {
 # -------------------------------------------------------------------------
 # VPC FLOW LOGS (CUSTO MINIMO COM EXPURGO AUTOMATICO DE 7 DIAS NO S3)
 # -------------------------------------------------------------------------
+# trivy:ignore:AVD-AWS-0089 Bucket dedicado para VPC Flow Logs; criar outro bucket de access logging para logs efemeros nao se justifica no orcamento da ONG.
 resource "aws_s3_bucket" "flow_logs" {
   bucket        = "${var.project_name}-${var.environment}-vpc-flow-logs"
   force_destroy = true
@@ -117,6 +118,14 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "flow_logs" {
   }
 }
 
+resource "aws_s3_bucket_versioning" "flow_logs" {
+  bucket = aws_s3_bucket.flow_logs.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
 resource "aws_s3_bucket_lifecycle_configuration" "flow_logs" {
   bucket = aws_s3_bucket.flow_logs.id
 
@@ -126,6 +135,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "flow_logs" {
 
     expiration {
       days = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
     }
 
     abort_incomplete_multipart_upload {
