@@ -84,6 +84,8 @@ module "backend" {
   db_name                  = var.db_name
   db_username              = var.db_username
   db_secret_arn            = module.rds.secret_arn
+  db_app_secret_arn        = module.rds.app_secret_arn
+  db_readonly_secret_arn   = module.rds.readonly_secret_arn
   enable_schedule          = true
   permissions_boundary_arn = local.workload_permissions_boundary_arn
 }
@@ -96,4 +98,17 @@ module "frontend" {
   environment  = var.environment
   project_name = var.project_name
   api_endpoint = module.backend.api_endpoint
+}
+
+# 5. Bastion EC2 SSM sob demanda (t4g.nano, stopped por padrão = custo $0)
+module "bastion" {
+  source = "../../modules/bastion"
+
+  environment              = var.environment
+  project_name             = var.project_name
+  vpc_id                   = module.network.vpc_id
+  subnet_id                = module.network.public_subnet_ids[0]
+  rds_security_group_id    = module.rds.db_security_group_id
+  instance_state           = "stopped"
+  permissions_boundary_arn = local.workload_permissions_boundary_arn
 }
