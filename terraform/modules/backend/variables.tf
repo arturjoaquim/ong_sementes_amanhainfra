@@ -85,3 +85,14 @@ variable "permissions_boundary_arn" {
   default     = null
   description = "ARN da Permissions Boundary exigida pela policy IAM de deploy"
 }
+
+
+variable "db_app_secret_arn" {
+  type        = string
+  description = "ARN do Secret do usuario DML (ong_app) no Secrets Manager"
+}
+
+variable "db_readonly_secret_arn" {
+  type        = string
+  description = "ARN do Secret do usuario read-only (ong_readonly) no Secrets Manager"
+}
