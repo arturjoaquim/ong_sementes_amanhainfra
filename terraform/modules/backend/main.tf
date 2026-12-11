@@ -305,6 +305,10 @@ resource "aws_ecs_task_definition" "backend" {
       }
     }
   ])
+
+  lifecycle {
+    ignore_changes = [container_definitions]
+  }
 }
 
 # ECS Service Fargate integrado ao Cloud Map
@@ -328,6 +332,10 @@ resource "aws_ecs_service" "backend" {
 
   tags = {
     Environment = var.environment
+  }
+
+  lifecycle {
+    ignore_changes = [task_definition]
   }
 }
 
