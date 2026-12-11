@@ -133,6 +133,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "flow_logs" {
     id     = "expire-vpc-flow-logs-7d"
     status = "Enabled"
 
+    filter {}
+
     expiration {
       days = 7
     }
