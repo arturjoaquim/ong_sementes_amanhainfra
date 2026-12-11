@@ -175,7 +175,8 @@ resource "aws_iam_policy" "terraform_deploy" {
           "s3:PutBucketPublicAccessBlock",
           "s3:PutEncryptionConfiguration",
           "s3:PutBucketVersioning",
-          "s3:PutBucketTagging"
+          "s3:PutBucketTagging",
+          "s3:PutLifecycleConfiguration"
         ]
         Resource = [
           "arn:aws:s3:::${var.project_name}-*",
@@ -224,6 +225,8 @@ resource "aws_iam_policy" "terraform_deploy" {
           "ec2:RevokeSecurityGroupIngress",
           "ec2:AuthorizeSecurityGroupEgress",
           "ec2:RevokeSecurityGroupEgress",
+          "ec2:CreateFlowLogs",
+          "ec2:DeleteFlowLogs",
           "ec2:CreateTags",
           "ec2:DeleteTags",
           "ec2:Describe*",

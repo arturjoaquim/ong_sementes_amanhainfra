@@ -34,4 +34,7 @@ RUN chmod 750 /usr/local/bin/backup.sh \
 
 USER 10001:10001
 
+HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
+  CMD pgrep supercronic || exit 1
+
 CMD ["/usr/local/bin/supercronic", "/etc/crontab"]
