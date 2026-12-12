@@ -48,21 +48,6 @@ variable "desired_count" {
   description = "Quantidade de réplicas ativas"
 }
 
-variable "db_host" {
-  type        = string
-  description = "Host do banco de dados RDS"
-}
-
-variable "db_name" {
-  type        = string
-  description = "Nome do banco de dados"
-}
-
-variable "db_username" {
-  type        = string
-  description = "Usuário do banco de dados"
-}
-
 variable "db_secret_arn" {
   type        = string
   description = "ARN do Secrets Manager contendo a senha e credenciais do banco"
@@ -84,4 +69,15 @@ variable "permissions_boundary_arn" {
   type        = string
   default     = null
   description = "ARN da Permissions Boundary exigida pela policy IAM de deploy"
+}
+
+
+variable "db_app_secret_arn" {
+  type        = string
+  description = "ARN do Secret do usuario DML (ong_app) no Secrets Manager"
+}
+
+variable "db_readonly_secret_arn" {
+  type        = string
+  description = "ARN do Secret do usuario read-only (ong_readonly) no Secrets Manager"
 }

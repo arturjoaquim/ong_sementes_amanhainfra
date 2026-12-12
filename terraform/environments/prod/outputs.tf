@@ -27,3 +27,19 @@ output "rds_endpoint" {
   description = "Endpoint do banco de dados PostgreSQL"
   value       = module.rds.db_endpoint
 }
+
+
+output "bastion_instance_id" {
+  description = "ID da instancia EC2 Bastion SSM (ligar sob demanda para port-forwarding ao RDS)"
+  value       = module.bastion.instance_id
+}
+
+output "db_app_secret_arn" {
+  description = "ARN do Secret do usuario DML (ong_app) no Secrets Manager"
+  value       = module.rds.app_secret_arn
+}
+
+output "db_readonly_secret_arn" {
+  description = "ARN do Secret do usuario read-only (ong_readonly) no Secrets Manager"
+  value       = module.rds.readonly_secret_arn
+}
