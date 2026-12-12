@@ -288,7 +288,63 @@ resource "aws_ecs_task_definition" "backend" {
         }
       ]
       environment = [
-        { name = "SPRING_PROFILES_ACTIVE", value = "prod" }
+        { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
+        { name = "SPRING_FLYWAY_ENABLED", value = "false" }
+      ]
+      secrets = [
+        {
+          name      = "DB_HOST"
+          valueFrom = "${var.db_app_secret_arn}:host::"
+        },
+        {
+          name      = "POSTGRES_DB"
+          valueFrom = "${var.db_app_secret_arn}:dbname::"
+        },
+        {
+          name      = "DB_APP_USER"
+          valueFrom = "${var.db_app_secret_arn}:username::"
+        },
+        {
+          name      = "DB_APP_PASSWORD"
+          valueFrom = "${var.db_app_secret_arn}:password::"
+        }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.ecs.name
+          "awslogs-region"        = "us-east-1"
+          "awslogs-stream-prefix" = "backend"
+        }
+      }
+    }
+  ])
+
+  lifecycle {
+    ignore_changes = [container_definitions]
+  }
+}
+
+# Task Definition efemera para execucao isolada de migrations Flyway (ECS RunTask)
+resource "aws_ecs_task_definition" "migration" {
+  family                   = "${var.project_name}-${var.environment}-migration"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = tostring(var.cpu)
+  memory                   = tostring(var.memory)
+  execution_role_arn       = aws_iam_role.ecs_execution_role.arn
+  task_role_arn            = aws_iam_role.ecs_task_role.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "erp_back"
+      image     = "${aws_ecr_repository.backend.repository_url}:${var.image_tag}"
+      essential = true
+      environment = [
+        { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
+        { name = "SPRING_MAIN_WEB_APPLICATION_TYPE", value = "none" },
+        { name = "SPRING_FLYWAY_ENABLED", value = "true" },
+        { name = "APP_MIGRATION_ONLY", value = "true" }
       ]
       secrets = [
         {
@@ -298,14 +354,6 @@ resource "aws_ecs_task_definition" "backend" {
         {
           name      = "POSTGRES_DB"
           valueFrom = "${var.db_secret_arn}:dbname::"
-        },
-        {
-          name      = "POSTGRES_USER"
-          valueFrom = "${var.db_secret_arn}:username::"
-        },
-        {
-          name      = "POSTGRES_PASSWORD"
-          valueFrom = "${var.db_secret_arn}:password::"
         },
         {
           name      = "FLYWAY_USER"
@@ -333,7 +381,7 @@ resource "aws_ecs_task_definition" "backend" {
         options = {
           "awslogs-group"         = aws_cloudwatch_log_group.ecs.name
           "awslogs-region"        = "us-east-1"
-          "awslogs-stream-prefix" = "backend"
+          "awslogs-stream-prefix" = "migration"
         }
       }
     }
