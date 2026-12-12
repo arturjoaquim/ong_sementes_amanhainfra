@@ -80,9 +80,6 @@ module "backend" {
   project_name             = var.project_name
   vpc_id                   = module.network.vpc_id
   app_subnet_ids           = module.network.public_subnet_ids
-  db_host                  = module.rds.db_address
-  db_name                  = var.db_name
-  db_username              = var.db_username
   db_secret_arn            = module.rds.secret_arn
   db_app_secret_arn        = module.rds.app_secret_arn
   db_readonly_secret_arn   = module.rds.readonly_secret_arn
