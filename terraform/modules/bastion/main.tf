@@ -1,5 +1,16 @@
-data "aws_ssm_parameter" "al2023_arm64" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
+data "aws_ami" "al2023_arm64" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-arm64"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
 }
 
 resource "aws_iam_role" "bastion" {
@@ -70,7 +81,7 @@ resource "aws_security_group_rule" "rds_allow_bastion" {
 }
 
 resource "aws_instance" "bastion" {
-  ami                         = data.aws_ssm_parameter.al2023_arm64.value
+  ami                         = data.aws_ami.al2023_arm64.id
   instance_type               = var.instance_type
   subnet_id                   = var.subnet_id
   vpc_security_group_ids      = [aws_security_group.bastion.id]
