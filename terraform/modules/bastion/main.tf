@@ -36,6 +36,7 @@ resource "aws_security_group" "bastion" {
   description = "Security Group do Bastion SSM (zero ingress, apenas egress para SSM e RDS)"
   vpc_id      = var.vpc_id
 
+  #trivy:ignore:AVD-AWS-0104 Egress restrito a TCP/443 para AWS Systems Manager sem VPC Endpoints (~$21/mes economia); zero ingress e instancia stopped por padrao.
   egress {
     description = "HTTPS egress para endpoints do AWS Systems Manager"
     from_port   = 443

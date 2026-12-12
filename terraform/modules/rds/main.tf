@@ -190,6 +190,7 @@ resource "random_password" "db_app_password" {
   override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
+#trivy:ignore:AVD-AWS-0098 Chave KMS gerenciada pela AWS (aws/secretsmanager) utilizada por otimizacao de custos da ONG ($0 vs $1/mes por CMK).
 resource "aws_secretsmanager_secret" "db_app_credentials" {
   name                    = "${var.project_name}-${var.environment}-db-app-credentials"
   description             = "Credenciais do usuario DML (ong_app) usado pelo Spring Boot"
@@ -213,6 +214,7 @@ resource "random_password" "db_readonly_password" {
   override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
+#trivy:ignore:AVD-AWS-0098 Chave KMS gerenciada pela AWS (aws/secretsmanager) utilizada por otimizacao de custos da ONG ($0 vs $1/mes por CMK).
 resource "aws_secretsmanager_secret" "db_readonly_credentials" {
   name                    = "${var.project_name}-${var.environment}-db-readonly-credentials"
   description             = "Credenciais do usuario somente leitura (ong_readonly) para analise de bugs"
