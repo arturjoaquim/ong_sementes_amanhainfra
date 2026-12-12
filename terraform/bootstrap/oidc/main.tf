@@ -266,15 +266,25 @@ resource "aws_iam_policy" "terraform_deploy" {
           "iam:ListAttachedRolePolicies",
           "iam:ListInstanceProfilesForRole",
           "iam:CreatePolicy",
+          "iam:CreatePolicyVersion",
           "iam:DeletePolicy",
+          "iam:DeletePolicyVersion",
+          "iam:SetDefaultPolicyVersion",
           "iam:GetPolicy",
           "iam:GetPolicyVersion",
           "iam:ListPolicyVersions",
-          "iam:TagPolicy"
+          "iam:TagPolicy",
+          "iam:CreateInstanceProfile",
+          "iam:DeleteInstanceProfile",
+          "iam:GetInstanceProfile",
+          "iam:AddRoleToInstanceProfile",
+          "iam:RemoveRoleFromInstanceProfile",
+          "iam:TagInstanceProfile"
         ]
         Resource = [
           "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.project_name}-*",
-          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-*"
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-*",
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/${var.project_name}-*"
         ]
       },
       {
@@ -289,6 +299,7 @@ resource "aws_iam_policy" "terraform_deploy" {
           ArnLike = {
             "iam:PolicyARN" = [
               "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+              "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
               "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project_name}-*"
             ]
           }
@@ -303,7 +314,8 @@ resource "aws_iam_policy" "terraform_deploy" {
           StringEquals = {
             "iam:PassedToService" = [
               "ecs-tasks.amazonaws.com",
-              "scheduler.amazonaws.com"
+              "scheduler.amazonaws.com",
+              "ec2.amazonaws.com"
             ]
           }
         }
