@@ -61,7 +61,7 @@ resource "aws_scheduler_schedule" "stop_rds" {
     arn      = "arn:aws:scheduler:::aws-sdk:rds:stopDBInstance"
     role_arn = aws_iam_role.rds_scheduler[0].arn
     input = jsonencode({
-      DbInstanceIdentifier = aws_db_instance.postgres.id
+      DbInstanceIdentifier = aws_db_instance.postgres.identifier
     })
   }
 }
@@ -83,7 +83,7 @@ resource "aws_scheduler_schedule" "start_rds" {
     arn      = "arn:aws:scheduler:::aws-sdk:rds:startDBInstance"
     role_arn = aws_iam_role.rds_scheduler[0].arn
     input = jsonencode({
-      DbInstanceIdentifier = aws_db_instance.postgres.id
+      DbInstanceIdentifier = aws_db_instance.postgres.identifier
     })
   }
 }
