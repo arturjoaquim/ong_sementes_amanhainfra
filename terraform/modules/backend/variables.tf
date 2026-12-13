@@ -96,7 +96,7 @@ variable "mail_port" {
 
 variable "mail_from" {
   type        = string
-  default     = "no-reply@sementesdoamanha.org.br"
+  default     = "noreply.ajobrsis@gmail.com"
   description = "Endereco de e-mail remetente padrao"
 }
 
