@@ -14,18 +14,20 @@ resource "aws_security_group" "db" {
   description = "Permitir conexao PostgreSQL apenas a partir do backend"
   vpc_id      = var.vpc_id
 
-  ingress {
-    description     = "PostgreSQL a partir da app backend"
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [var.app_security_group_id]
-  }
-
   tags = {
     Name        = "${var.project_name}-${var.environment}-rds-sg"
     Environment = var.environment
   }
+}
+
+resource "aws_security_group_rule" "db_allow_backend" {
+  type                     = "ingress"
+  description              = "PostgreSQL a partir da app backend"
+  from_port                = 5432
+  to_port                  = 5432
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.db.id
+  source_security_group_id = var.app_security_group_id
 }
 
 resource "aws_db_instance" "postgres" {
