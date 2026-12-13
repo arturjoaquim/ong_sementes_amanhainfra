@@ -81,3 +81,27 @@ variable "db_readonly_secret_arn" {
   type        = string
   description = "ARN do Secret do usuario read-only (ong_readonly) no Secrets Manager"
 }
+
+variable "mail_host" {
+  type        = string
+  default     = "smtp-relay.brevo.com"
+  description = "Host do servidor SMTP para envio de e-mails"
+}
+
+variable "mail_port" {
+  type        = number
+  default     = 587
+  description = "Porta do servidor SMTP (587 com STARTTLS)"
+}
+
+variable "mail_from" {
+  type        = string
+  default     = "no-reply@sementesdoamanha.org.br"
+  description = "Endereco de e-mail remetente padrao"
+}
+
+variable "mail_enabled" {
+  type        = bool
+  default     = true
+  description = "Habilita o envio de e-mails pelo backend"
+}

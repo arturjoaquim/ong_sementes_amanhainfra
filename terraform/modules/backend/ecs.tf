@@ -53,7 +53,11 @@ resource "aws_ecs_task_definition" "backend" {
       ]
       environment = [
         { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
-        { name = "SPRING_FLYWAY_ENABLED", value = "false" }
+        { name = "SPRING_FLYWAY_ENABLED", value = "false" },
+        { name = "MAIL_HOST", value = var.mail_host },
+        { name = "MAIL_PORT", value = tostring(var.mail_port) },
+        { name = "MAIL_FROM", value = var.mail_from },
+        { name = "MAIL_ENABLED", value = tostring(var.mail_enabled) }
       ]
       secrets = [
         {
@@ -71,6 +75,22 @@ resource "aws_ecs_task_definition" "backend" {
         {
           name      = "DB_APP_PASSWORD"
           valueFrom = "${var.db_app_secret_arn}:password::"
+        },
+        {
+          name      = "MAIL_USERNAME"
+          valueFrom = "${aws_secretsmanager_secret.mail_credentials.arn}:username::"
+        },
+        {
+          name      = "MAIL_PASSWORD"
+          valueFrom = "${aws_secretsmanager_secret.mail_credentials.arn}:password::"
+        },
+        {
+          name      = "ADMIN_BOOTSTRAP_LOGIN"
+          valueFrom = "${aws_secretsmanager_secret.admin_bootstrap.arn}:login::"
+        },
+        {
+          name      = "ADMIN_BOOTSTRAP_EMAIL"
+          valueFrom = "${aws_secretsmanager_secret.admin_bootstrap.arn}:email::"
         }
       ]
       logConfiguration = {
