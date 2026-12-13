@@ -61,6 +61,25 @@ resource "aws_instance" "bastion" {
   associate_public_ip_address = true
   ebs_optimized               = true
   monitoring                  = false
+  user_data_replace_on_change = false
+
+  user_data = <<-EOF
+    #!/bin/bash
+    set -euo pipefail
+
+    cleanup() {
+      swapoff /swapfile 2>/dev/null || true
+      rm -f /swapfile
+    }
+    trap cleanup EXIT
+
+    dd if=/dev/zero of=/swapfile bs=128M count=8
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+
+    dnf install -y postgresql15
+  EOF
 
   metadata_options {
     http_endpoint               = "enabled"
