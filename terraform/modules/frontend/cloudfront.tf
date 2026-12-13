@@ -61,7 +61,7 @@ resource "aws_cloudfront_distribution" "cdn" {
 
     forwarded_values {
       query_string = true
-      headers      = ["Authorization", "Host", "Accept", "Content-Type"]
+      headers      = ["Authorization", "Accept", "Content-Type", "Origin", "X-XSRF-TOKEN"]
       cookies {
         forward = "all" # Essencial para manter a sessão/cookie JSESSIONID
       }
