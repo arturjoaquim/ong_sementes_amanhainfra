@@ -45,3 +45,20 @@ variable "db_username" {
   type    = string
   default = "ong_admin"
 }
+
+variable "cors_allowed_origins" {
+  type        = list(string)
+  default     = ["https://d1pmilam9kekuu.cloudfront.net"]
+  description = "Origens permitidas pelo CORS no backend Spring Boot (URL do CloudFront)"
+
+  validation {
+    condition     = length(var.cors_allowed_origins) > 0 && alltrue([for o in var.cors_allowed_origins : can(regex("^https?://", o))])
+    error_message = "Informe ao menos uma origem valida iniciando com http:// ou https://."
+  }
+}
+
+variable "cookie_secure" {
+  type        = bool
+  default     = true
+  description = "Define flag Secure no cookie JSESSIONID em producao HTTPS"
+}

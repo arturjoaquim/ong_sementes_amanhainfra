@@ -81,3 +81,19 @@ variable "db_readonly_secret_arn" {
   type        = string
   description = "ARN do Secret do usuario read-only (ong_readonly) no Secrets Manager"
 }
+
+variable "cors_allowed_origins" {
+  type        = list(string)
+  description = "Lista de origens HTTPS permitidas pelo CORS no backend Spring Boot"
+
+  validation {
+    condition     = length(var.cors_allowed_origins) > 0 && alltrue([for o in var.cors_allowed_origins : can(regex("^https?://", o))])
+    error_message = "Informe ao menos uma origem valida iniciando com http:// ou https://."
+  }
+}
+
+variable "cookie_secure" {
+  type        = bool
+  default     = true
+  description = "Define flag Secure no cookie JSESSIONID (true em producao HTTPS)"
+}

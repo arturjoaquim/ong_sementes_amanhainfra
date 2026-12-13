@@ -53,7 +53,9 @@ resource "aws_ecs_task_definition" "backend" {
       ]
       environment = [
         { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
-        { name = "SPRING_FLYWAY_ENABLED", value = "false" }
+        { name = "SPRING_FLYWAY_ENABLED", value = "false" },
+        { name = "CORS_ALLOWED_ORIGINS", value = join(",", var.cors_allowed_origins) },
+        { name = "COOKIE_SECURE", value = tostring(var.cookie_secure) }
       ]
       secrets = [
         {

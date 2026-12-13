@@ -37,6 +37,8 @@ module "backend" {
   db_secret_arn            = module.rds.secret_arn
   db_app_secret_arn        = module.rds.app_secret_arn
   db_readonly_secret_arn   = module.rds.readonly_secret_arn
+  cors_allowed_origins     = var.cors_allowed_origins
+  cookie_secure            = var.cookie_secure
   enable_schedule          = true
   permissions_boundary_arn = local.workload_permissions_boundary_arn
 }
