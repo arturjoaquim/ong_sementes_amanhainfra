@@ -48,12 +48,12 @@ variable "db_username" {
 
 variable "cors_allowed_origins" {
   type        = list(string)
-  default     = ["https://d1pmilam9kekuu.cloudfront.net"]
-  description = "Origens permitidas pelo CORS no backend Spring Boot (URL do CloudFront)"
+  default     = []
+  description = "Origens permitidas pelo CORS no backend Spring Boot (opcional; gerenciado em runtime pela pipeline do backend)"
 
   validation {
-    condition     = length(var.cors_allowed_origins) > 0 && alltrue([for o in var.cors_allowed_origins : can(regex("^https?://", o))])
-    error_message = "Informe ao menos uma origem valida iniciando com http:// ou https://."
+    condition     = alltrue([for o in var.cors_allowed_origins : can(regex("^https?://", o))])
+    error_message = "Cada origem deve iniciar com http:// ou https://."
   }
 }
 

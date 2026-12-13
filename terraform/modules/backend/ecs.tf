@@ -51,12 +51,16 @@ resource "aws_ecs_task_definition" "backend" {
           protocol      = "tcp"
         }
       ]
-      environment = [
-        { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
-        { name = "SPRING_FLYWAY_ENABLED", value = "false" },
-        { name = "CORS_ALLOWED_ORIGINS", value = join(",", var.cors_allowed_origins) },
-        { name = "COOKIE_SECURE", value = tostring(var.cookie_secure) }
-      ]
+      environment = concat(
+        [
+          { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
+          { name = "SPRING_FLYWAY_ENABLED", value = "false" },
+          { name = "COOKIE_SECURE", value = tostring(var.cookie_secure) }
+        ],
+        length(var.cors_allowed_origins) > 0 ? [
+          { name = "CORS_ALLOWED_ORIGINS", value = join(",", var.cors_allowed_origins) }
+        ] : []
+      )
       secrets = [
         {
           name      = "DB_HOST"

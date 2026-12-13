@@ -84,11 +84,12 @@ variable "db_readonly_secret_arn" {
 
 variable "cors_allowed_origins" {
   type        = list(string)
-  description = "Lista de origens HTTPS permitidas pelo CORS no backend Spring Boot"
+  default     = []
+  description = "Lista opcional de origens permitidas pelo CORS no backend Spring Boot"
 
   validation {
-    condition     = length(var.cors_allowed_origins) > 0 && alltrue([for o in var.cors_allowed_origins : can(regex("^https?://", o))])
-    error_message = "Informe ao menos uma origem valida iniciando com http:// ou https://."
+    condition     = alltrue([for o in var.cors_allowed_origins : can(regex("^https?://", o))])
+    error_message = "Cada origem deve iniciar com http:// ou https://."
   }
 }
 
