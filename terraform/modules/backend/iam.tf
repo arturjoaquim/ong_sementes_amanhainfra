@@ -36,7 +36,9 @@ resource "aws_iam_policy" "secrets_read_policy" {
         Resource = [
           var.db_secret_arn,
           var.db_app_secret_arn,
-          var.db_readonly_secret_arn
+          var.db_readonly_secret_arn,
+          aws_secretsmanager_secret.mail_credentials.arn,
+          aws_secretsmanager_secret.admin_bootstrap.arn
         ]
       }
     ]
