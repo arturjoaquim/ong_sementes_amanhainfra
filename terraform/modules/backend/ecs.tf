@@ -120,16 +120,20 @@ resource "aws_ecs_task_definition" "migration" {
           valueFrom = "${var.db_secret_arn}:dbname::"
         },
         {
+          name      = "SPRING_DATASOURCE_USERNAME"
+          valueFrom = "${var.db_secret_arn}:username::"
+        },
+        {
+          name      = "SPRING_DATASOURCE_PASSWORD"
+          valueFrom = "${var.db_secret_arn}:password::"
+        },
+        {
           name      = "FLYWAY_USER"
           valueFrom = "${var.db_secret_arn}:username::"
         },
         {
           name      = "FLYWAY_PASSWORD"
           valueFrom = "${var.db_secret_arn}:password::"
-        },
-        {
-          name      = "DB_APP_USER"
-          valueFrom = "${var.db_app_secret_arn}:username::"
         },
         {
           name      = "DB_APP_PASSWORD"
@@ -150,10 +154,6 @@ resource "aws_ecs_task_definition" "migration" {
       }
     }
   ])
-
-  lifecycle {
-    ignore_changes = [container_definitions]
-  }
 }
 
 # ECS Service Fargate integrado ao Cloud Map
