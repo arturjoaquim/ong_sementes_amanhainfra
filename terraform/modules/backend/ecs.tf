@@ -128,14 +128,6 @@ resource "aws_ecs_task_definition" "migration" {
           valueFrom = "${var.db_secret_arn}:password::"
         },
         {
-          name      = "FLYWAY_USER"
-          valueFrom = "${var.db_secret_arn}:username::"
-        },
-        {
-          name      = "FLYWAY_PASSWORD"
-          valueFrom = "${var.db_secret_arn}:password::"
-        },
-        {
           name      = "DB_APP_PASSWORD"
           valueFrom = "${var.db_app_secret_arn}:password::"
         },
