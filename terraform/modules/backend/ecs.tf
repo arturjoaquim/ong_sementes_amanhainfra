@@ -164,7 +164,9 @@ resource "aws_ecs_service" "backend" {
   }
 
   service_registries {
-    registry_arn = aws_service_discovery_service.backend.arn
+    registry_arn   = aws_service_discovery_service.backend.arn
+    container_name = "erp_back"
+    container_port = var.container_port
   }
 
   tags = {
