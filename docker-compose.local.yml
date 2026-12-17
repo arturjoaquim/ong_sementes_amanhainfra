@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: ong_postgres_local
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ong_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data_local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ong_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ong_local_network
+
+  backend:
+    build:
+      context: ${DM_PATH:-../ong_sementes_amanhadm}
+      dockerfile: Dockerfile
+    container_name: erp_back
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-ong_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      CORS_ALLOWED_ORIGINS: http://localhost:4200,http://localhost
+      MAIL_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - ong_local_network
+
+  frontend:
+    build:
+      context: ${VW_PATH:-../ong_sementes_amanhavw}
+      dockerfile: Dockerfile
+    container_name: erp_front_local
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:4200:80"
+    networks:
+      - ong_local_network
+
+volumes:
+  pg_data_local:
+
+networks:
+  ong_local_network:
+    driver: bridge
