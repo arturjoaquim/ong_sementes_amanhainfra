@@ -68,3 +68,30 @@ resource "aws_iam_role" "ecs_task_role" {
     ]
   })
 }
+
+# Política concedendo acesso restrito ao bucket de listas de presença para a Task ECS
+resource "aws_iam_policy" "s3_attendance_policy" {
+  name        = "${var.project_name}-${var.environment}-s3-attendance-policy"
+  description = "Permite ao backend Spring Boot gerenciar objetos de listas de presenca no S3"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowAttendanceListsObjectRW"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "${aws_s3_bucket.attendance_lists.arn}/attendance-lists/*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "s3_attendance_policy_attachment" {
+  role       = aws_iam_role.ecs_task_role.name
+  policy_arn = aws_iam_policy.s3_attendance_policy.arn
+}

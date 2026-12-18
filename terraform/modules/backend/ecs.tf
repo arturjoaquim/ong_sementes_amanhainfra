@@ -57,7 +57,9 @@ resource "aws_ecs_task_definition" "backend" {
         { name = "MAIL_HOST", value = var.mail_host },
         { name = "MAIL_PORT", value = tostring(var.mail_port) },
         { name = "MAIL_FROM", value = var.mail_from },
-        { name = "MAIL_ENABLED", value = tostring(var.mail_enabled) }
+        { name = "MAIL_ENABLED", value = tostring(var.mail_enabled) },
+        { name = "S3_ATTENDANCE_BUCKET", value = aws_s3_bucket.attendance_lists.id },
+        { name = "AWS_REGION", value = var.aws_region }
       ]
       secrets = [
         {

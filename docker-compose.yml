@@ -19,6 +19,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-ong_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      S3_ATTENDANCE_BUCKET: ${S3_ATTENDANCE_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
     profiles:
       - app
     develop:

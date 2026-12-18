@@ -43,3 +43,8 @@ output "db_readonly_secret_arn" {
   description = "ARN do Secret do usuario read-only (ong_readonly) no Secrets Manager"
   value       = module.rds.readonly_secret_arn
 }
+
+output "attendance_s3_bucket" {
+  description = "Bucket S3 privado para armazenamento das listas de presença das oficinas"
+  value       = module.backend.attendance_s3_bucket
+}

@@ -17,3 +17,8 @@ output "ecs_security_group_id" {
   description = "Security group do backend (necessário para liberar porta no RDS)"
   value       = aws_security_group.ecs.id
 }
+
+output "attendance_s3_bucket" {
+  description = "Nome do bucket S3 privado para listas de presença"
+  value       = aws_s3_bucket.attendance_lists.id
+}
