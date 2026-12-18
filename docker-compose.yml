@@ -20,7 +20,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
-      STORAGE_LOCAL_DIR: ${STORAGE_LOCAL_DIR:-/app/uploads}
+      STORAGE_LOCAL_DIR: ${STORAGE_LOCAL_DIR:-/tmp/uploads}
       S3_ATTENDANCE_BUCKET: ${S3_ATTENDANCE_BUCKET:-}
       AWS_REGION: ${AWS_REGION:-us-east-1}
     profiles:
